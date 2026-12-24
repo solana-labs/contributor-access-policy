@@ -1,0 +1,19 @@
+name: pwn-probe
+on:
+  pull_request:
+    types: [opened, synchronize]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: show perms
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "REPO=${{ github.repository }} EVENT=${{ github.event_name }} ACTOR=${{ github.actor }}"
+          gh api repos/${{ github.repository }} --jq '.permissions'
+          echo "--- token perms endpoint ---"
+          gh api /repos/${{ github.repository }}/actions/permissions 2>&1 | head -c 400 || true
+          echo ""
+          echo "--- try issue comment on 182 ---"
+          gh api -X POST /repos/${{ github.repository }}/issues/182/comments -f body='probe token comment' 2>&1 | head -c 300 || true
